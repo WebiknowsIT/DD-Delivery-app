@@ -55,12 +55,14 @@ import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { useLocationStore } from "../../src/store/locationStore";
 import { resetLocationSync } from "../../src/service/locationSync";
 import { fs } from "../../src/utils/scale";
+import { useTranslation } from "react-i18next";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
 const isTablet = width >= 768;
 let lastSOS = 0;
 const Orders = () => {
+  const { t } = useTranslation();
   const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
@@ -166,7 +168,7 @@ const Orders = () => {
       // ⚡ immediate feedback
       Toast.show({
         type: "info",
-        text1: "Sending SOS...",
+        text1: t("orders_sos_sending"),
       });
 
       let coords = null;
@@ -197,7 +199,7 @@ const Orders = () => {
 
       // ❌ if still no location → stop
       if (!coords) {
-        throw new Error("Unable to fetch location");
+        throw new Error(t("orders_unable_fetch_location"));
       }
 
       const payload = {
@@ -221,16 +223,16 @@ const Orders = () => {
 
       Toast.show({
         type: "success",
-        text1: "SOS Sent",
-        text2: response?.message || "Help request sent",
+        text1: t("orders_sos_sent"),
+        text2: response?.message || t("orders_help_request_sent"),
       });
     } catch (e) {
       console.log("SOS ERROR:", e);
 
       Toast.show({
         type: "error",
-        text1: "SOS Failed",
-        text2: e.message || "Please try again",
+        text1: t("orders_sos_failed"),
+        text2: e.message || t("try_again_later"),
       });
     } finally {
       setSendingSOS(false);
@@ -326,17 +328,17 @@ const Orders = () => {
         setHasLocationAccess(false);
 
         Alert.alert(
-          "Location Required",
-          "Please allow location access to receive delivery orders.",
+          t("orders_location_required"),
+          t("orders_location_permission_message"),
           [
             {
-              text: "Cancel",
+              text: t("cancel"),
               style: "cancel",
             },
             ...(permission?.foregroundPermission?.canAskAgain === false
               ? [
                   {
-                    text: "Open Settings",
+                    text: t("orders_open_settings"),
                     onPress: () => Linking.openSettings(),
                   },
                 ]
@@ -361,8 +363,8 @@ const Orders = () => {
 
       if (!enabled) {
         Alert.alert(
-          "Turn On Location",
-          "Please turn on Location Services to receive delivery orders.",
+          t("orders_turn_on_location"),
+          t("orders_location_services_message"),
         );
 
         return;
@@ -380,7 +382,7 @@ const Orders = () => {
       console.log("📍 TRACKING RESULT:", tracking);
 
       if (!tracking?.success) {
-        throw new Error("Unable to start location tracking");
+        throw new Error(t("orders_unable_start_tracking"));
       }
 
       /* =========================================
@@ -417,7 +419,7 @@ const Orders = () => {
 
       setLocalOnline(false);
 
-      Alert.alert("Something went wrong", "Unable to start location tracking.");
+      Alert.alert(t("something_wrong"), t("orders_unable_start_tracking"));
     } finally {
       setLoading(false);
       setPermissionChecked(true);
@@ -425,14 +427,14 @@ const Orders = () => {
   };
 
   if (loading) {
-    return <AppLoader label="Loading..." />;
+    return <AppLoader label={t("loading")} />;
   }
 
   if (isOnline === null) {
-    return <AppLoader label="Preparing..." />;
+    return <AppLoader label={t("preparing")} />;
   }
   if (!permissionChecked && isOnline) {
-    return <AppLoader label="Checking Current Location..." />;
+    return <AppLoader label={t("orders_checking_location")} />;
   }
 
   return (
@@ -468,7 +470,7 @@ const Orders = () => {
                 />
                 <View>
                   <Text style={styles.name}>
-                    {profile?.personal_info?.full_name || "User"}
+                    {profile?.personal_info?.full_name || t("user")}
                   </Text>
                   <Text
                     style={{
@@ -477,10 +479,12 @@ const Orders = () => {
                       fontFamily: fontStyle.regular,
                     }}
                   >
-                    Partner ID: {profile?.id || "0000"}
+                    {t("orders_partner_id", { id: profile?.id || "0000" })}
                   </Text>
                   <Text style={styles.sub}>
-                    {orderHistory?.length || 0} Total Delivered
+                    {t("orders_total_delivered", {
+                      count: orderHistory?.length || 0,
+                    })}
                   </Text>
                 </View>
               </View>
@@ -501,9 +505,8 @@ const Orders = () => {
                       if (next === false && activeOrders?.length > 0) {
                         Toast.show({
                           type: "info",
-                          text1: "Cannot go offline",
-                          text2:
-                            "You have active orders. Please complete them before going offline.",
+                          text1: t("orders_cannot_go_offline"),
+                          text2: t("orders_complete_before_offline"),
                         });
                         return;
                       }
@@ -561,7 +564,9 @@ const Orders = () => {
                 style={styles.bigCard}
               >
                 <View style={styles.bigCardContent}>
-                  <Text style={styles.cardLabelWhite}>Today Deliveries</Text>
+                  <Text style={styles.cardLabelWhite}>
+                    {t("orders_today_deliveries")}
+                  </Text>
                   <View
                     style={{
                       flexDirection: "row",
@@ -593,7 +598,9 @@ const Orders = () => {
                       style={styles.smallImg}
                     />
                     <View>
-                      <Text style={styles.cardLabel}>Total Tips</Text>
+                      <Text style={styles.cardLabel}>
+                        {t("orders_total_tips")}
+                      </Text>
                       <Text style={styles.value}>₹ {totalTips || "0.00"}</Text>
                     </View>
                   </View>
@@ -609,7 +616,7 @@ const Orders = () => {
                       style={styles.smallImg}
                     />
                     <View>
-                      <Text style={styles.cardLabel}>Wallet</Text>
+                      <Text style={styles.cardLabel}>{t("profile_wallet")}</Text>
                       <Text style={styles.value}>
                         ₹ {wallet?.balance || "0.00"}
                       </Text>
@@ -628,11 +635,12 @@ const Orders = () => {
                     style={styles.illustration}
                   />
 
-                  <Text style={styles.emptyTitle}>Waiting for Orders</Text>
+                  <Text style={styles.emptyTitle}>
+                    {t("orders_waiting_for_orders")}
+                  </Text>
 
                   <Text style={styles.emptySubtitle}>
-                    Stay online. Nearby delivery requests will appear here
-                    automatically.
+                    {t("orders_stay_online_hint")}
                   </Text>
                 </View>
               ) : hasActiveOrders ? (
@@ -652,7 +660,9 @@ const Orders = () => {
                   renderItem={({ item }) => <ActiveOrderCard order={item} />}
                   ListHeaderComponent={
                     <View style={styles.listHeader}>
-                      <Text style={styles.activeTitle}>Active Orders</Text>
+                      <Text style={styles.activeTitle}>
+                        {t("orders_active_orders")}
+                      </Text>
                     </View>
                   }
                 />
@@ -662,7 +672,7 @@ const Orders = () => {
                   {showBanner || !isInsuranceFilled ? (
                     <>
                       <Text style={styles.bottomText}>
-                        No orders yet. Stay online, orders will appear here.
+                        {t("orders_no_orders_hint")}
                       </Text>
                     </>
                   ) : (
@@ -674,7 +684,7 @@ const Orders = () => {
                         style={styles.illustrationLotti}
                       />
                       <Text style={styles.bottomText}>
-                        No orders yet. Stay online, orders will appear here.
+                        {t("orders_no_orders_hint")}
                       </Text>
                     </>
                   )}
@@ -691,11 +701,11 @@ const Orders = () => {
       />
       <ConfirmModal
         visible={locationModal}
-        title="Keep Location Active"
-        description="Allow background location so we can keep updating your location while the app is minimized during deliveries."
+        title={t("orders_keep_location_active")}
+        description={t("orders_background_location_message")}
         image={require("../../assets/png/lost-location.png")}
-        confirmText="Enable Location"
-        cancelText="Maybe Later"
+        confirmText={t("orders_enable_location")}
+        cancelText={t("orders_maybe_later")}
         confirmColor="#4CAF50"
         onConfirm={async () => {
           try {

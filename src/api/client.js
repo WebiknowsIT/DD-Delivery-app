@@ -1,6 +1,8 @@
 import axios from "axios";
 import { router } from "expo-router";
+import Toast from "react-native-toast-message";
 import { ENV } from "../constants/env";
+import i18n from "../i18n";
 import { useAuthStore } from "../store/authStore";
 
 const api = axios.create({
@@ -8,17 +10,58 @@ const api = axios.create({
   timeout: 10000,
 });
 
-let isHandling401 = false;
+const sessionLogoutPromises = new Map();
+
+const logoutInvalidatedSession = async (token) => {
+  const pendingLogout = sessionLogoutPromises.get(token);
+  if (pendingLogout) return pendingLogout;
+
+  const logoutPromise = (async () => {
+    if (useAuthStore.getState().token !== token) return;
+
+    const loggedOut = await useAuthStore.getState().logout(token);
+    if (loggedOut && !useAuthStore.getState().token) {
+      router.replace("/(auth)/login");
+      Toast.show({
+        type: "info",
+        text1: i18n.t("session_ended_title"),
+        text2: i18n.t("session_ended_message"),
+      });
+    }
+  })();
+
+  sessionLogoutPromises.set(token, logoutPromise);
+
+  try {
+    await logoutPromise;
+  } finally {
+    if (sessionLogoutPromises.get(token) === logoutPromise) {
+      sessionLogoutPromises.delete(token);
+    }
+  }
+};
 
 api.interceptors.request.use(
   async (config) => {
-    const token = useAuthStore.getState().token;
+    const skipAuth = config.skipAuth === true;
+    const token = skipAuth ? null : useAuthStore.getState().token;
 
+    config._sessionToken = token;
     if (token) {
       config.headers = config.headers ?? {};
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    if (skipAuth && config.headers) {
+      if (typeof config.headers.delete === "function") {
+        config.headers.delete("Authorization");
+      } else {
+        delete config.headers.Authorization;
+        delete config.headers.authorization;
+      }
+    }
+
+    delete config.skipAuth;
     return config;
   },
   (error) => {
@@ -35,29 +78,13 @@ api.interceptors.response.use(
       error?.message ||
       "Something went wrong";
 
-    const isUnauthorized = status === 401;
-    const hasToken = !!useAuthStore.getState().token;
+    const requestToken = error?.config?._sessionToken;
+    const isSameSession =
+      requestToken && useAuthStore.getState().token === requestToken;
 
-    if (isUnauthorized && hasToken) {
-      console.log("🚨 Session expired / logged in elsewhere");
-
-      if (!isHandling401) {
-        isHandling401 = true;
-
-        try {
-          const { logout } = useAuthStore.getState();
-          await logout();
-        } catch (logoutError) {
-          console.log("Logout error:", logoutError);
-        } finally {
-          router.replace("/(auth)/login");
-          setTimeout(() => {
-            isHandling401 = false;
-          }, 300);
-        }
-      }
-
-      return Promise.reject(new Error("Session expired"));
+    if (status === 401 && isSameSession) {
+      await logoutInvalidatedSession(requestToken);
+      return Promise.reject(new Error("SESSION_EXPIRED"));
     }
 
     return Promise.reject(error instanceof Error ? error : new Error(message));

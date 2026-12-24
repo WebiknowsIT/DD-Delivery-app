@@ -1,5 +1,6 @@
 import { Colors, fontStyle, Typography } from "@/theme";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   Modal,
   View,
@@ -9,13 +10,8 @@ import {
   Image,
 } from "react-native";
 
-interface Props {
-  visible: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-const LogoutConfirmModal = ({ visible, onConfirm, onCancel }: Props) => {
+const LogoutConfirmModal = ({ visible, onConfirm, onCancel }                                                                                                                                                                                                                                                                                                                                                                                            ) => {
+  const { t } = useTranslation();
   return (
     <Modal
       visible={visible}
@@ -33,16 +29,16 @@ const LogoutConfirmModal = ({ visible, onConfirm, onCancel }: Props) => {
           />
 
           {/* Text */}
-          <Text style={styles.title}>Are You Sure You Want To Logout ?</Text>
+          <Text style={styles.title}>{t("confirm_logout")}</Text>
 
           {/* Buttons */}
           <View style={styles.buttonRow}>
             <TouchableOpacity style={styles.yesBtn} onPress={onConfirm}>
-              <Text style={styles.yesText}>Yes</Text>
+              <Text style={styles.yesText}>{t("yes")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.noBtn} onPress={onCancel}>
-              <Text style={styles.noText}>No</Text>
+              <Text style={styles.noText}>{t("no")}</Text>
             </TouchableOpacity>
           </View>
         </View>

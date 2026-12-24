@@ -8,21 +8,7 @@ import * as SecureStore from "expo-secure-store";
 import { ms } from "react-native-size-matters";
 import i18n from "../../src/i18n";
 import { useTranslation } from "react-i18next";
-
-export const LANGUAGES = [
-  { label: "मराठी (Marathi)", value: "mr" },
-  { label: "हिन्दी (Hindi)", value: "hi" },
-  { label: "English (English)", value: "en" },
-  { label: "தமிழ் (Tamil)", value: "ta" },
-  { label: "ଓଡ଼ିଆ (Odia)", value: "or" },
-
-  // { label: "অসমীয়া (Assamese)", value: "as" },
-  // { label: "বাংলা (Bengali)", value: "bn" },
-  // { label: "ગુજરાતી (Gujarati)", value: "gu" },
-  // { label: "ಕನ್ನಡ (Kannada)", value: "kn" },
-  // { label: "ਪੰਜਾਬੀ (Punjabi)", value: "pa" },
-  // { label: "తెలుగు (Telugu)", value: "te" },
-];
+import { SUPPORTED_LANGUAGES } from "../../src/i18n/languages";
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState(null);
 
@@ -57,7 +43,7 @@ const SelectLanguageScreen = () => {
             <CommonDropdown
               label={t("select_language")}
               value={language}
-              options={LANGUAGES}
+              options={SUPPORTED_LANGUAGES}
               onSelect={setLanguage}
             />
           </View>
@@ -93,8 +79,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logo: {
-    width: ms(300),
-    height: ms(300),
+    width: ms(240),
+    height: ms(240),
   },
   dropdownContainer: {
     width: "100%",

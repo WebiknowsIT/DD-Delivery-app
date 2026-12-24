@@ -20,11 +20,16 @@ const resources = {
 
 export const initI18n = async () => {
   const savedLang = await SecureStore.getItemAsync(LANGUAGE_KEY);
+  const language =
+    savedLang && Object.prototype.hasOwnProperty.call(resources, savedLang)
+      ? savedLang
+      : "en";
 
   await i18n.use(initReactI18next).init({
     resources,
-    lng: savedLang || "en",
+    lng: language,
     fallbackLng: "en",
+    supportedLngs: Object.keys(resources),
     interpolation: {
       escapeValue: false,
     },

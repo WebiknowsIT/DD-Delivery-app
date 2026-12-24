@@ -3,8 +3,10 @@ import LottieView from "lottie-react-native";
 import { useDeliveryStore } from "../../store/orderStore";
 import { stopOrderAlert, stopOrderSound } from "../../service/orderSound";
 import { Colors, fontStyle, Typography } from "../../theme";
+import { useTranslation } from "react-i18next";
 
 export default function IncomingOrderModal() {
+  const { t } = useTranslation();
   const { isIncomingOrder, clearIncomingOrder } = useDeliveryStore();
 
   if (!isIncomingOrder) return null;
@@ -28,7 +30,7 @@ export default function IncomingOrderModal() {
           style={styles.lottie}
         />
 
-        <Text style={styles.title}>New Order Incoming...</Text>
+        <Text style={styles.title}>{t("incoming_order_title")}</Text>
       </TouchableOpacity>
     </View>
   );

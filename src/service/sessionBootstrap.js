@@ -87,7 +87,7 @@ async function runBootstrap(requestedToken) {
       // Only clear the session that actually failed.
       if (useAuthStore.getState().token === requestedToken) {
         useAgentStore.getState().clearAgentData();
-        await useAuthStore.getState().logout();
+        await useAuthStore.getState().logout(requestedToken);
       }
 
       throw new Error("SESSION_EXPIRED");

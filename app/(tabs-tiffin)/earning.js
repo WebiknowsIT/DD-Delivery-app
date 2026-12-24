@@ -14,6 +14,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle } from "../../src/theme";
 import { router } from "expo-router";
 import { fs } from "../../src/utils/scale";
+import { useTranslation } from "react-i18next";
 
 /* -------------------------------------------------
    TEMPORARY DATA
@@ -64,40 +65,40 @@ const earningsData = [
 ];
 
 const FILTERS = [
-  { label: "Today", value: "today" },
-  { label: "Yesterday", value: "yesterday" },
-  { label: "Last 7 days", value: "7days" },
-  { label: "Last 30 days", value: "30days" },
-  { label: "Custom date", value: "custom" },
-  { label: "All time", value: "all" },
+  { labelKey: "earnings_today", value: "today" },
+  { labelKey: "earnings_yesterday", value: "yesterday" },
+  { labelKey: "earnings_last_7_days", value: "7days" },
+  { labelKey: "earnings_last_30_days", value: "30days" },
+  { labelKey: "earnings_custom_date", value: "custom" },
+  { labelKey: "earnings_all_time", value: "all" },
 ];
 
-const formatDate = (dateString) => {
+const formatDate = (dateString, locale) => {
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleDateString("en-IN", {
+  return date.toLocaleDateString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 };
 
-const formatTime = (dateString) => {
+const formatTime = (dateString, locale) => {
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleTimeString("en-IN", {
+  return date.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
   });
 };
 
-const formatCurrency = (amount) =>
-  `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+const formatCurrency = (amount, locale) =>
+  `₹${Number(amount || 0).toLocaleString(locale)}`;
 
 const startOfDay = (date) => {
   const result = new Date(date);
@@ -106,14 +107,25 @@ const startOfDay = (date) => {
 };
 
 const EarningsScreen = () => {
+  const { t, i18n } = useTranslation();
+  const locale =
+    {
+      en: "en-IN",
+      hi: "hi-IN",
+      mr: "mr-IN",
+      or: "or-IN",
+      ta: "ta-IN",
+    }[i18n.resolvedLanguage] || "en-IN";
   const [selectedFilter, setSelectedFilter] = useState("7days");
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const [customDate, setCustomDate] = useState(new Date());
   const [datePickerVisible, setDatePickerVisible] = useState(false);
 
   const selectedLabel =
-    FILTERS.find((filter) => filter.value === selectedFilter)?.label ||
-    "Last 7 days";
+    t(
+      FILTERS.find((filter) => filter.value === selectedFilter)?.labelKey ||
+        "earnings_last_7_days",
+    );
 
   const filteredEarnings = useMemo(() => {
     const now = new Date();
@@ -202,7 +214,9 @@ const EarningsScreen = () => {
 
         <View style={styles.feeContainer}>
           <Text style={styles.feeLabel}>Delivery fee</Text>
-          <Text style={styles.feeAmount}>{formatCurrency(item.earning)}</Text>
+          <Text style={styles.feeAmount}>
+            {formatCurrency(item.earning, locale)}
+          </Text>
         </View>
       </View>
 
@@ -212,18 +226,22 @@ const EarningsScreen = () => {
         <View style={styles.dateTime}>
           <Ionicons name="calendar-outline" size={15} color="#64748B" />
 
-          <Text style={styles.dateText}>{formatDate(item.deliveredAt)}</Text>
+          <Text style={styles.dateText}>
+            {formatDate(item.deliveredAt, locale)}
+          </Text>
 
           <View style={styles.timeDivider} />
 
           <Ionicons name="time-outline" size={15} color="#64748B" />
 
-          <Text style={styles.dateText}>{formatTime(item.deliveredAt)}</Text>
+          <Text style={styles.dateText}>
+            {formatTime(item.deliveredAt, locale)}
+          </Text>
         </View>
 
         <View style={styles.statusBadge}>
           <View style={styles.statusDot} />
-          <Text style={styles.statusText}>{item.status}</Text>
+          <Text style={styles.statusText}>{t("earnings_delivered")}</Text>
         </View>
       </View>
     </View>
@@ -231,7 +249,10 @@ const EarningsScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Earnings" onBackPress={() => router.back()} />
+      <CommonHeader
+        title={t("earnings_title")}
+        onBackPress={() => router.back()}
+      />
 
       <FlatList
         data={filteredEarnings}
@@ -250,23 +271,30 @@ const EarningsScreen = () => {
                   <Ionicons name="wallet-outline" size={19} color="#15803D" />
                 </View>
 
-                <Text style={styles.summaryLabel}>Total delivery earnings</Text>
+                <Text style={styles.summaryLabel}>
+                  {t("earnings_total_delivery_earnings")}
+                </Text>
               </View>
 
               <Text style={styles.summaryAmount}>
-                {formatCurrency(totalEarnings)}
+                {formatCurrency(totalEarnings, locale)}
               </Text>
 
               <Text style={styles.summaryOrders}>
-                {filteredEarnings.length}{" "}
-                {filteredEarnings.length === 1 ? "order" : "orders"} delivered
+                {filteredEarnings.length === 1
+                  ? t("earnings_one_order_delivered")
+                  : t("earnings_many_orders_delivered", {
+                      count: filteredEarnings.length,
+                    })}
               </Text>
             </View>
 
             {/* FILTER */}
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Order history</Text>
+              <Text style={styles.sectionTitle}>
+                {t("earnings_order_history")}
+              </Text>
 
               <Pressable
                 style={styles.filterButton}
@@ -276,7 +304,7 @@ const EarningsScreen = () => {
 
                 <Text style={styles.filterText}>
                   {selectedFilter === "custom"
-                    ? formatDate(customDate)
+                    ? formatDate(customDate, locale)
                     : selectedLabel}
                 </Text>
 
@@ -291,10 +319,12 @@ const EarningsScreen = () => {
               <Ionicons name="receipt-outline" size={27} color="#94A3B8" />
             </View>
 
-            <Text style={styles.emptyTitle}>No earnings found</Text>
+            <Text style={styles.emptyTitle}>
+              {t("earnings_empty_title")}
+            </Text>
 
             <Text style={styles.emptySubtitle}>
-              No delivered orders for this date.
+              {t("earnings_empty_description")}
             </Text>
           </View>
         }
@@ -313,7 +343,9 @@ const EarningsScreen = () => {
           onPress={() => setDropdownVisible(false)}
         >
           <Pressable style={styles.dropdown} onPress={() => {}}>
-            <Text style={styles.dropdownTitle}>Filter earnings</Text>
+            <Text style={styles.dropdownTitle}>
+              {t("earnings_filter_title")}
+            </Text>
 
             {FILTERS.map((filter) => {
               const isSelected = selectedFilter === filter.value;
@@ -330,7 +362,7 @@ const EarningsScreen = () => {
                       isSelected && styles.filterOptionSelected,
                     ]}
                   >
-                    {filter.label}
+                    {t(filter.labelKey)}
                   </Text>
 
                   {isSelected && (

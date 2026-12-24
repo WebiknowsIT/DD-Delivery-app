@@ -5,10 +5,10 @@ const GOOGLE_API_KEY = ENV.MAP_API_KEY;
 export const getDistanceAndTime = async (origin, destination) => {
   try {
     if (
-      !origin?.lat ||
-      !origin?.lng ||
-      !destination?.lat ||
-      !destination?.lng
+      !Number.isFinite(Number(origin?.lat)) ||
+      !Number.isFinite(Number(origin?.lng)) ||
+      !Number.isFinite(Number(destination?.lat)) ||
+      !Number.isFinite(Number(destination?.lng))
     ) {
       return null;
     }

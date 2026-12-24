@@ -25,20 +25,8 @@ import {
 } from "../../src/api/agentApi";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { fs } from "../../src/utils/scale";
+import { LANGUAGES, SUPPORTED_LANGUAGES } from "../../src/i18n/languages";
 
-const LANGUAGES = [
-  { label: "English", native: "English", value: "en" },
-  { label: "हिन्दी", native: "Hindi", value: "hi" },
-  { label: "मराठी", native: "Marathi", value: "mr" },
-  // { label: "தமிழ்", native: "Tamil", value: "ta" },
-  // { label: "తెలుగు", native: "Telugu", value: "te" },
-  // { label: "ಕನ್ನಡ", native: "Kannada", value: "kn" },
-  // { label: "മലയാളം", native: "Malayalam", value: "ml" },
-  // { label: "ગુજરાતી", native: "Gujarati", value: "gu" },
-  // { label: "ਪੰਜਾਬੀ", native: "Punjabi", value: "pa" },
-  // { label: "বাংলা", native: "Bengali", value: "bn" },
-  { label: "ଓଡ଼ିଆ", native: "Odia", value: "or" },
-];
 const AppSetting = () => {
   const { t } = useTranslation();
 
@@ -49,7 +37,7 @@ const AppSetting = () => {
   const [mute, setMute] = useState(false);
   const [showMuteModal, setShowMuteModal] = useState(false);
   const [updatingMute, setUpdatingMute] = useState(false);
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState(i18n.resolvedLanguage || "en");
   const { getProfile, profile } = useAgentStore();
 
   useEffect(() => {
@@ -76,15 +64,17 @@ const AppSetting = () => {
 
       Toast.show({
         type: "error",
-        text1: "Error",
-        text2: "Unable to load notification settings.",
+        text1: t("error"),
+        text2: t("unable_load_notification_settings"),
       });
     }
   };
   useEffect(() => {
     const loadLanguage = async () => {
       const saved = await SecureStore.getItemAsync("LANGUAGE");
-      if (saved) setLanguage(saved);
+      if (saved && Object.prototype.hasOwnProperty.call(LANGUAGES, saved)) {
+        setLanguage(saved);
+      }
     };
     loadLanguage();
   }, []);
@@ -92,12 +82,12 @@ const AppSetting = () => {
   if (!profile) {
     return (
       <GradientScreen>
-        <CommonHeader title="Settings" />
+        <CommonHeader title={t("settings")} />
 
         <View style={styles.loader}>
           <ActivityIndicator size="large" color={Colors.primary} />
 
-          <Text style={styles.loadingText}>Loading settings...</Text>
+          <Text style={styles.loadingText}>{t("loading_settings")}</Text>
         </View>
       </GradientScreen>
     );
@@ -115,8 +105,8 @@ const AppSetting = () => {
 
     Toast.show({
       type: "success",
-      text1: "Updated",
-      text2: "Language changed",
+      text1: t("language_updated"),
+      text2: t("language_changed_success"),
     });
   };
 
@@ -129,7 +119,7 @@ const AppSetting = () => {
   };
 
   const maskAccount = (acc = "") => {
-    if (!acc) return "Not Available";
+    if (!acc) return t("not_available");
     if (acc.length <= 4) return acc;
     return `•••• ${acc.slice(-4)}`;
   };
@@ -168,10 +158,10 @@ const AppSetting = () => {
 
       Toast.show({
         type: "success",
-        text1: "Success",
+        text1: t("success"),
         text2: shouldMute
-          ? "Notifications muted successfully."
-          : "Notifications enabled successfully.",
+          ? t("notifications_muted_successfully")
+          : t("notifications_enabled_successfully"),
       });
     } catch (error) {
       setMute(previousMute);
@@ -183,8 +173,8 @@ const AppSetting = () => {
 
       Toast.show({
         type: "error",
-        text1: "Update Failed",
-        text2: "Unable to update notification settings. Please try again.",
+        text1: t("update_failed"),
+        text2: t("unable_update_notification_settings"),
       });
     } finally {
       setUpdatingMute(false);
@@ -192,7 +182,7 @@ const AppSetting = () => {
   };
   return (
     <GradientScreen>
-      <CommonHeader title={"Settings"} onBackPress={() => router.back()} />
+      <CommonHeader title={t("settings")} onBackPress={() => router.back()} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -217,7 +207,7 @@ const AppSetting = () => {
                 <View style={styles.bankCard}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.bankName}>
-                      {payment.account_holder_name || "Not Available"}
+                      {payment.account_holder_name || t("not_available")}
                     </Text>
 
                     <Text style={styles.bankMeta}>
@@ -225,17 +215,19 @@ const AppSetting = () => {
                     </Text>
 
                     <Text style={styles.bankMeta}>
-                      IFSC : {payment.ifsc_code || "-"}
+                      {t("ifsc_code")}: {payment.ifsc_code || "-"}
                     </Text>
 
                     <Text style={styles.bankMeta}>
-                      Payout : {payment.payout_period || "-"}
+                      {t("payout_period")}: {payment.payout_period || "-"}
                     </Text>
                   </View>
                 </View>
               ) : (
                 <TouchableOpacity style={styles.emptyAddButton}>
-                  <Text style={styles.emptyAddText}>No Bank Account Added</Text>
+                  <Text style={styles.emptyAddText}>
+                    {t("no_bank_account_added")}
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -271,7 +263,9 @@ const AppSetting = () => {
                 ))
               ) : (
                 <TouchableOpacity style={styles.emptyAddButton}>
-                  <Text style={styles.emptyAddText}>No Emergency Contact</Text>
+                  <Text style={styles.emptyAddText}>
+                    {t("no_emergency_contact")}
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -293,7 +287,7 @@ const AppSetting = () => {
 
           {languageOpen && (
             <View style={styles.content}>
-              {LANGUAGES.map((item) => (
+              {SUPPORTED_LANGUAGES.map((item) => (
                 <TouchableOpacity
                   key={item.value}
                   style={[
@@ -309,8 +303,8 @@ const AppSetting = () => {
                       gap: 8,
                     }}
                   >
-                    <Text style={styles.langPrimary}>{item.label}</Text>
-                    <Text style={styles.langSecondary}>{item.native}</Text>
+                    <Text style={styles.langPrimary}>{item.nativeName}</Text>
+                    <Text style={styles.langSecondary}>{item.englishName}</Text>
                   </View>
 
                   {language === item.value && (
@@ -350,10 +344,10 @@ const AppSetting = () => {
         <ConfirmModal
           visible={showMuteModal}
           image={require("../../assets/png/mute-notification.png")}
-          title="Mute Notifications?"
-          description="Are you sure you want to mute notifications? You may stop receiving important updates."
-          confirmText="Yes, Mute"
-          cancelText="Cancel"
+          title={t("mute_notifications_confirm_title")}
+          description={t("mute_notifications_confirm_message")}
+          confirmText={t("yes_mute")}
+          cancelText={t("cancel")}
           onConfirm={handleConfirmMute}
           onCancel={() => setShowMuteModal(false)}
         />
@@ -401,12 +395,14 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
   },
   langPrimary: {
+    flexShrink: 1,
     fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   langSecondary: {
+    flexShrink: 1,
     fontSize: fs(12),
     color: "#777",
   },
@@ -460,6 +456,7 @@ const styles = StyleSheet.create({
   languageRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderRadius: 10,
@@ -476,6 +473,7 @@ const styles = StyleSheet.create({
   switchRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     padding: 16,
   },
 

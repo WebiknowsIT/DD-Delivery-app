@@ -39,14 +39,13 @@ import Animated, {
 import { fs } from "../../src/utils/scale";
 const OTP_TIMER = 60;
 
-const agreementText = "By continuing, I agree to ";
-const termsText = "Terms & Conditions";
-const privacyText = "Privacy Policy";
-
 const TERMS_URL = "https://deardabba.com/rider-terms-and-conditions";
 const PRIVACY_URL = "https://deardabba.com/rider-privacy-policy";
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
+  const agreementText = t("agree_terms");
+  const termsText = t("terms_conditions");
+  const privacyText = t("privacy_policy");
   const phone = useField();
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(OTP_TIMER);
@@ -67,11 +66,11 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert("Unable to open link", "Please try again later.");
+        Alert.alert(t("link_unavailable"), t("try_again_later"));
       }
     } catch (error) {
       console.error("Failed to open URL:", error);
-      Alert.alert("Unable to open link", "Please try again later.");
+      Alert.alert(t("link_unavailable"), t("try_again_later"));
     }
   };
 
@@ -130,16 +129,16 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
       Toast.show({
         type: "success",
-        text1: "OTP Sent",
-        text2: `OTP sent to ${maskPhone(phone.value)}`,
+        text1: t("otp_sent"),
+        text2: t("otp_sent_to", { phone: maskPhone(phone.value) }),
       });
       setStep("OTP");
       startOtpTimer();
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: "Failed to send OTP",
-        text2: "Please try again",
+        text1: t("failed_send_otp"),
+        text2: t("try_again_later"),
       });
     }
   };
@@ -180,9 +179,10 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     const finalOtp = codeParam ?? otp.join("");
     if (finalOtp.length !== 6) return;
 
-    const deviceId = await getDeviceId();
+    let payload;
 
     try {
+      const deviceId = await getDeviceId();
       const granted = await FirebaseMessagingService.requestUserPermission();
       let fcmToken = "";
 
@@ -190,7 +190,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         fcmToken = await FirebaseMessagingService.getFCMToken();
       }
       console.log("FCM Token:", fcmToken);
-      const payload = {
+      payload = {
         mobile_number: phone.value,
         otp: finalOtp,
         fcm_token: fcmToken || "null",
@@ -201,8 +201,8 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
       const res = await verifyOtp(payload);
 
-      if (res?.success) {
-        Toast.show({ type: "success", text1: "Login Successful" });
+      if (res?.success && res?.token) {
+        Toast.show({ type: "success", text1: t("login_success") });
         router.replace("/");
         return;
       }
@@ -213,9 +213,18 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         return;
       }
 
-      Toast.show({ type: "error", text1: "Invalid OTP" });
+      Toast.show({ type: "error", text1: t("invalid_otp") });
     } catch (e) {
-      Toast.show({ type: "error", text1: "Something went wrong" });
+      if (
+        payload &&
+        (e?.response?.status === 409 || e?.response?.data?.conflict)
+      ) {
+        setPendingPayload(payload);
+        setShowConflictModal(true);
+        return;
+      }
+
+      Toast.show({ type: "error", text1: t("something_wrong") });
     }
   };
 
@@ -228,20 +237,23 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         force_login: true,
       });
 
-      if (res?.success) {
+      if (res?.success && res?.token) {
         setShowConflictModal(false);
 
         Toast.show({
           type: "success",
-          text1: "Logged in on this device",
+          text1: t("force_login_success"),
         });
 
         router.replace("/");
+        return;
       }
+
+      Toast.show({ type: "error", text1: t("force_login_failed") });
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: "Force login failed",
+        text1: t("force_login_failed"),
       });
     }
   };
@@ -279,12 +291,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       startOtpTimer();
       Toast.show({
         type: "info",
-        text1: "OTP Resent",
+        text1: t("otp_resent"),
       });
     } catch {
       Toast.show({
         type: "error",
-        text1: "Resend Failed",
+        text1: t("resend_failed"),
       });
     }
   };
@@ -351,13 +363,13 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
                 {t("resend_otp")}
               </Text>
             ) : (
-              `Resend in ${timer}s`
+              t("resend_otp_in", { seconds: timer })
             )}
           </Text>
 
           <View style={styles.buttonGroup}>
             <PrimaryButton
-              title={t("Verify")}
+              title={t("verify")}
               fullWidth
               loading={authLoading}
               disabled={!isOtpComplete || authLoading}
@@ -380,7 +392,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
               <Text style={styles.termLink}>{termsText}</Text>
             </TouchableOpacity>
 
-            <Text style={styles.termsText}> and </Text>
+            <Text style={styles.termsText}> {t("and")} </Text>
 
             <TouchableOpacity
               activeOpacity={0.7}
@@ -397,10 +409,10 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       <ConfirmModal
         visible={showConflictModal}
         image={require("../../assets/png/login-alert.png")}
-        title="Already Logged In"
-        description="You are already logged in on another device. Do you want to continue here?"
-        confirmText="Yes, Sure"
-        cancelText="Cancel"
+        title={t("already_logged_in")}
+        description={t("already_logged_in_message")}
+        confirmText={t("yes_continue")}
+        cancelText={t("cancel")}
         onConfirm={handleForceLogin}
         onCancel={() => setShowConflictModal(false)}
       />

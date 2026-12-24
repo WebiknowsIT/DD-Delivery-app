@@ -142,7 +142,6 @@ export const useDeliveryStore = create((set, get) => ({
   },
 
   completeOrder: async (payload) => {
-    console.log("delivery order payload", payload);
     const res = await agentApi.completeOrder(payload);
     // console.log(res);
     set((state) => ({

@@ -2,9 +2,11 @@ import api from "./client";
 import { ENDPOINTS } from "../api/endpoints";
 
 export const authApi = {
-  loginOrRegister: (data) => api.post(ENDPOINTS.AUTH.LOGIN_OR_REGISTER, data),
+  loginOrRegister: (data) =>
+    api.post(ENDPOINTS.AUTH.LOGIN_OR_REGISTER, data, { skipAuth: true }),
 
-  verifyOtp: (data) => api.post(ENDPOINTS.AUTH.VERIFY_OTP, data),
+  verifyOtp: (data) =>
+    api.post(ENDPOINTS.AUTH.VERIFY_OTP, data, { skipAuth: true }),
 
   acceptTerms: (data) => api.post(ENDPOINTS.AUTH.ACCEPT_TERMS, data),
 

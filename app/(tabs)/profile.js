@@ -61,7 +61,7 @@ const ProfileScreen = () => {
   const fullAddress = address
     ? `${address?.room || ""}, ${address?.building_complex_name || ""}, ${address?.landmark || ""}, ${address?.pin_code || ""}`
     : null;
-  const NUM_COLUMNS = 4;
+  const NUM_COLUMNS = width >= 600 ? 4 : width >= 380 ? 3 : 2;
   const SPACING = scale(12);
   const PADDING = scale(16);
   const menuItems = [
@@ -71,14 +71,14 @@ const ProfileScreen = () => {
     //   onPress: () => router.push("/(profile)/notifications"),
     // },
     {
-      label: t("Transactions"),
+      label: t("profile_transactions"),
       icon: (
         <FontAwesome6 name="money-bill-transfer" size={moderateScale(22)} />
       ),
       onPress: () => router.push("/(profile)/transactions-screen"),
     },
     {
-      label: t("Incentives"),
+      label: t("profile_incentives"),
       icon: <Ionicons name="gift-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/incentive-screen"),
     },
@@ -88,12 +88,12 @@ const ProfileScreen = () => {
       onPress: () => router.push("/(profile)/app-settings"),
     },
     {
-      label: t("My Delivery"),
+      label: t("profile_my_delivery"),
       icon: <Ionicons name="bicycle-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/past-deliverys"),
     },
     {
-      label: t("Wallet"),
+      label: t("profile_wallet"),
       icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/my-wallet"),
     },
@@ -108,12 +108,12 @@ const ProfileScreen = () => {
       onPress: () => router.push("/(profile)/help-support"),
     },
     {
-      label: "Health Insurance",
+      label: t("profile_health_insurance"),
       icon: <Ionicons name="medkit-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/health-insurance"),
     },
     {
-      label: "My Payouts",
+      label: t("profile_payouts"),
       icon: (
         <MaterialCommunityIcons
           name="invoice-list-outline"
@@ -166,7 +166,7 @@ const ProfileScreen = () => {
     return (
       <GradientScreen>
         <Text style={{ textAlign: "center", marginTop: 50 }}>
-          Loading profile...
+          {t("loading_profile")}
         </Text>
       </GradientScreen>
     );
@@ -195,7 +195,7 @@ const ProfileScreen = () => {
             )}
 
             <View style={styles.userInfo}>
-              <Text style={styles.helloText}>Hello 👋</Text>
+              <Text style={styles.helloText}>{t("hello")}</Text>
 
               <Text style={styles.greeting} numberOfLines={1}>
                 {personal?.full_name || "User"}

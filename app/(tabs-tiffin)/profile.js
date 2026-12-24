@@ -67,7 +67,7 @@ const ProfileScreen = () => {
     //   onPress: () => router.push("/(profile)/transactions-screen"),
     // },
     {
-      label: t("Incentives"),
+      label: t("profile_incentives"),
       icon: <Ionicons name="gift-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/incentive-screen"),
     },

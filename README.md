@@ -28,3 +28,11 @@ keytool -genkeypair -v \
 -keyalg RSA \
 -keysize 2048 \
 -validity 10000
+
+## Localization
+
+The app supports English, Hindi, Marathi, Odia, and Tamil. Add new language
+choices in `src/i18n/languages.js` and keep the matching `common.json` files in
+`src/app-languages/<language>/` in sync. Use `useTranslation()` and stable
+translation keys for user-facing text; use interpolation for values such as
+counts, names, and amounts.

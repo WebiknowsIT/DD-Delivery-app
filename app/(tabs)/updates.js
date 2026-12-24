@@ -14,21 +14,22 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { router } from "expo-router";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { fs } from "../../src/utils/scale";
+import { useTranslation } from "react-i18next";
 
 /* ================= DUMMY DATA ================= */
 
 const DUMMY_NOTIFICATIONS = [
   {
     id: 1,
-    message: "Order Delivered",
-    description: "Your order #1234 has been delivered successfully",
+    messageKey: "updates_order_delivered",
+    descriptionKey: "updates_order_delivered_description",
     created_at: new Date(),
     is_read: false,
   },
   {
     id: 2,
-    message: "New Order Assigned",
-    description: "You have received a new delivery order",
+    messageKey: "updates_new_order_assigned",
+    descriptionKey: "updates_new_order_assigned_description",
     created_at: new Date(),
     is_read: true,
   },
@@ -36,15 +37,15 @@ const DUMMY_NOTIFICATIONS = [
 
 /* ================= FORMAT DATE ================= */
 
-const formatDateTime = (dateString) => {
+const formatDateTime = (dateString, locale) => {
   const date = new Date(dateString);
 
-  const time = date.toLocaleTimeString([], {
+  const time = date.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
 
-  const day = date.toLocaleDateString([], {
+  const day = date.toLocaleDateString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -54,6 +55,7 @@ const formatDateTime = (dateString) => {
 };
 
 const UpdateScreen = () => {
+  const { t, i18n } = useTranslation();
   const [notifications, setNotifications] = useState(DUMMY_NOTIFICATIONS);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
@@ -86,7 +88,14 @@ const UpdateScreen = () => {
   const renderItem = ({ item }) => {
     const isSelected = selectedId === item.id;
     const isRead = item.is_read;
-    const { time, date } = formatDateTime(item.created_at);
+    const locale = {
+      en: "en-IN",
+      hi: "hi-IN",
+      mr: "mr-IN",
+      or: "or-IN",
+      ta: "ta-IN",
+    }[i18n.resolvedLanguage] || "en-IN";
+    const { time, date } = formatDateTime(item.created_at, locale);
 
     return (
       <TouchableOpacity
@@ -107,11 +116,13 @@ const UpdateScreen = () => {
           {/* TEXT */}
           <View style={styles.textContainer}>
             <Text style={[styles.message, !isRead && styles.bold]}>
-              {item.message}
+              {item.messageKey ? t(item.messageKey) : item.message}
             </Text>
 
             <Text style={styles.description} numberOfLines={2}>
-              {item.description}
+              {item.descriptionKey
+                ? t(item.descriptionKey)
+                : item.description}
             </Text>
 
             <Text style={styles.meta}>
@@ -133,7 +144,9 @@ const UpdateScreen = () => {
                   size={16}
                   color="#fff"
                 />
-                <Text style={styles.actionText}> Mark as Read</Text>
+                <Text style={styles.actionText}>
+                  {t("updates_mark_as_read")}
+                </Text>
               </TouchableOpacity>
             )}
 
@@ -145,7 +158,7 @@ const UpdateScreen = () => {
               }}
             >
               <Ionicons name="trash-outline" size={16} color="#fff" />
-              <Text style={styles.actionText}> Delete</Text>
+              <Text style={styles.actionText}>{t("updates_delete")}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -158,7 +171,7 @@ const UpdateScreen = () => {
   const renderEmpty = () => (
     <View style={styles.empty}>
       <Ionicons name="notifications-off-outline" size={60} color="#aaa" />
-      <Text style={styles.emptyText}>No notifications yet</Text>
+      <Text style={styles.emptyText}>{t("updates_empty")}</Text>
     </View>
   );
 

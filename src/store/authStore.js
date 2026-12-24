@@ -76,6 +76,7 @@ export const useAuthStore = create((set, get) => ({
   /* ================= FETCH APP STATUS ================= */
 
   fetchAppStatus: async () => {
+    const requestedToken = get().token;
     set({
       appStatusLoading: true,
       appStatusError: null,
@@ -84,6 +85,10 @@ export const useAuthStore = create((set, get) => ({
     try {
       const res = await authApi.getStatusOfOnboard();
       const data = res?.data ?? res;
+
+      if (get().token !== requestedToken) {
+        throw new Error("SESSION_EXPIRED");
+      }
 
       set({
         appStatus: data,
@@ -101,6 +106,10 @@ export const useAuthStore = create((set, get) => ({
     } catch (error) {
       console.log("App status error:", error);
 
+      if (get().token !== requestedToken) {
+        throw error;
+      }
+
       const status = error?.response?.status;
       const message =
         error?.response?.data?.message || error?.message || "App status failed";
@@ -109,7 +118,9 @@ export const useAuthStore = create((set, get) => ({
         status === 401 ||
         String(message).toLowerCase().includes("session expired")
       ) {
-        await get().logout();
+        if (requestedToken) {
+          await get().logout(requestedToken);
+        }
         throw new Error("SESSION_EXPIRED");
       }
 
@@ -193,11 +204,27 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /* ================= LOGOUT ================= */
-  logout: async () => {
+  logout: async (expectedToken) => {
+    if (expectedToken && get().token !== expectedToken) {
+      return false;
+    }
+
     try {
       await removeToken();
     } catch (e) {
-      console.log("removeToken error:", e);
+      console.error("removeToken error:", e);
+    }
+
+    if (expectedToken && get().token !== expectedToken) {
+      const currentToken = get().token;
+      if (currentToken) {
+        try {
+          await setToken(currentToken);
+        } catch (error) {
+          console.error("Unable to preserve the newer session token:", error);
+        }
+      }
+      return false;
     }
 
     try {
@@ -226,6 +253,8 @@ export const useAuthStore = create((set, get) => ({
       onboardingSteps: {},
       uiFlags: {},
     });
+
+    return true;
   },
 
   clearAuth: () => {

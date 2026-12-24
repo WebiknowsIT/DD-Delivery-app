@@ -7,8 +7,10 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Colors, Radius, Typography, fontStyle } from "../../theme";
 import { useRouter } from "expo-router";
 import { fs } from "../../utils/scale";
+import { useTranslation } from "react-i18next";
 
 const ActiveOrderCard = ({ order }) => {
+  const { t } = useTranslation();
   const router = useRouter();
 
   const handlePressOut = (order) => {
@@ -18,9 +20,9 @@ const ActiveOrderCard = ({ order }) => {
     });
   };
 
-  const customerName = order?.raw?.customer?.name || "Customer";
+  const customerName = order?.raw?.customer?.name || t("customer");
 
-  const address = order?.customer?.address || "Address not available";
+  const address = order?.customer?.address || t("address_not_available");
 
   const amount = order?.summary?.deliveryFee || 0;
 
@@ -36,11 +38,11 @@ const ActiveOrderCard = ({ order }) => {
           <View>
             <Text style={styles.orderId}>Order #{order.dispatchId}</Text>
 
-            <View style={styles.liveRow}>
+            {/* <View style={styles.liveRow}>
               <View style={styles.liveDot} />
 
-              <Text style={styles.liveText}>Active Delivery</Text>
-            </View>
+              <Text style={styles.liveText}>{t("active_delivery")}</Text>
+            </View> */}
           </View>
 
           <View style={styles.amountBox}>
@@ -82,7 +84,7 @@ const ActiveOrderCard = ({ order }) => {
           <View style={styles.deliveryBadge}>
             <Ionicons name="bicycle" size={14} color="#fff" />
 
-            <Text style={styles.deliveryText}>In Progress</Text>
+            <Text style={styles.deliveryText}>{t("in_progress")}</Text>
           </View>
 
           <TouchableOpacity
@@ -165,7 +167,7 @@ const styles = StyleSheet.create({
 
   customerSection: {
     flexDirection: "row",
-    marginTop: 14,
+    marginTop: 8,
     gap: 10,
   },
 

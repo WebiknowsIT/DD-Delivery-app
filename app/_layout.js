@@ -1,5 +1,5 @@
-import { Slot } from "expo-router";
-import { View } from "react-native";
+import { Redirect, Slot, useSegments } from "expo-router";
+import { AppState, View } from "react-native";
 import React, { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import Toast from "react-native-toast-message";
@@ -26,6 +26,7 @@ import TrackingManager from "../src/service/trackingService";
 import { useAppUpdate } from "../src/hooks/useAppUpdate";
 import AppUpdateModal from "../src/components/common/AppUpdateModal";
 import { useAgentStore } from "../src/store/agentStore";
+import { authApi } from "../src/api/auth.api";
 
 /* ---------- PERFORMANCE ---------- */
 
@@ -47,6 +48,59 @@ export default function RootLayout() {
 
   const token = useAuthStore((s) => s.token);
   const clearAgentData = useAgentStore((s) => s.clearAgentData);
+  const segments = useSegments();
+
+  useEffect(() => {
+    if (!token) return;
+
+    let active = true;
+    let checkingSession = false;
+
+    const validateSession = async () => {
+      if (
+        !active ||
+        checkingSession ||
+        AppState.currentState !== "active" ||
+        useAuthStore.getState().token !== token
+      ) {
+        return;
+      }
+
+      checkingSession = true;
+      try {
+        await authApi.getStatusOfOnboard();
+      } catch (error) {
+        if (
+          active &&
+          useAuthStore.getState().token === token &&
+          error?.message !== "SESSION_EXPIRED"
+        ) {
+          console.warn("[SessionMonitor] Session check failed", {
+            status: error?.response?.status,
+            message: error?.message,
+          });
+        }
+      } finally {
+        checkingSession = false;
+      }
+    };
+
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state === "active") {
+          validateSession();
+        }
+      },
+    );
+    const intervalId = setInterval(validateSession, 60_000);
+
+    return () => {
+      active = false;
+      appStateSubscription.remove();
+      clearInterval(intervalId);
+    };
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -117,6 +171,17 @@ export default function RootLayout() {
 
   if (!appReady) {
     return null;
+  }
+
+  const lastSegment = segments[segments.length - 1];
+  const isRootRoute =
+    segments.length === 0 || (segments.length === 1 && lastSegment === "index");
+  const isAuthRoute = segments[0] === "(auth)";
+  const isLanguageRoute =
+    segments.includes("(common)") && lastSegment === "select-language-screen";
+
+  if (!token && !isRootRoute && !isAuthRoute && !isLanguageRoute) {
+    return <Redirect href="/(auth)/login" />;
   }
 
   /* ---------- CUSTOM SPLASH ---------- */

@@ -7,7 +7,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  ImageSourcePropType,
 } from "react-native";
 
 const ConfirmModal = ({
@@ -32,7 +31,17 @@ const ConfirmModal = ({
         <View style={styles.card}>
           {/* Image */}
           {image && (
-            <Image source={image} style={styles.image} resizeMode="contain" />
+            <Image
+              source={image}
+              style={styles.image}
+              resizeMode="contain"
+              onError={(event) => {
+                console.warn(
+                  "Confirm modal image failed to load:",
+                  event.nativeEvent.error,
+                );
+              }}
+            />
           )}
 
           {/* Title */}

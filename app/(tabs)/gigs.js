@@ -8,6 +8,7 @@ import {
   Image,
   Alert,
   RefreshControl,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -23,9 +24,9 @@ import NightFoodIcon from "../../assets/png/night-food.png";
 import CancleIcon from "../../assets/png/cancle.png";
 import Toast from "react-native-toast-message";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
-import { Dimensions } from "react-native";
 import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
 import { fs } from "../../src/utils/scale";
+import { useTranslation } from "react-i18next";
 
 /* ---------- HELPERS ---------- */
 
@@ -46,12 +47,14 @@ const getType = (h) => {
   return "Midnight";
 };
 
-const SCREEN_WIDTH = Dimensions.get("window").width;
-
-const CARD_WIDTH = (SCREEN_WIDTH - 70) / 2;
 /* ---------- MAIN ---------- */
 
 const GigsScreen = () => {
+  const { t } = useTranslation();
+  const { width: screenWidth } = useWindowDimensions();
+  const columns = screenWidth >= 720 ? 3 : screenWidth >= 380 ? 2 : 1;
+  const cardWidth =
+    (screenWidth - 60 - (columns - 1) * 10) / columns;
   const { slots, myBookings, getSlots, getMyBookings, bookSlot, cancelSlot } =
     useGigsStore();
   const [selected, setSelected] = useState(null);
@@ -106,13 +109,13 @@ const GigsScreen = () => {
       console.log("Booking response:", res); // Debug log
       Toast.show({
         type: "success",
-        text1: "Slot booked successfully ✅",
+        text1: t("gigs_booking_success"),
       });
       onRefresh();
     } catch (error) {
       Toast.show({
         type: "error",
-        text1: `${error.message || "Booking failed ❌"}`,
+        text1: error.message || t("gigs_booking_failed"),
       });
     }
   };
@@ -128,14 +131,14 @@ const GigsScreen = () => {
 
       Toast.show({
         type: "success",
-        text1: "Slot cancelled successfully ✅",
+        text1: t("gigs_cancelled_success"),
       });
 
       onRefresh();
     } catch (error) {
       Toast.show({
         type: "error",
-        text1: error.message || "Cancellation failed ❌",
+        text1: error.message || t("gigs_cancel_failed"),
       });
     }
   };
@@ -167,7 +170,7 @@ const GigsScreen = () => {
   };
   return (
     <GradientScreen>
-      <CommonHeader title="Gigs" />
+      <CommonHeader title={t("gigs_title")} />
 
       <View style={{ flex: 1 }}>
         <ScrollView
@@ -177,14 +180,20 @@ const GigsScreen = () => {
           }
         >
           {Object.entries(grouped).map(([title, list]) => (
-            <Section key={title} title={title} icon={getIcon(title)}>
+            <Section
+              key={title}
+              title={t(`gigs_${title.toLowerCase()}`)}
+              icon={getIcon(title)}
+            >
               {list.length === 0 ? (
                 <Text style={styles.emptyText}>
-                  Slots will be available soon
+                  {t("gigs_slots_available_soon")}
                 </Text>
               ) : (
                 <SlotGrid
                   slots={list}
+                  t={t}
+                  cardWidth={cardWidth}
                   {...{
                     selected,
                     setSelected,
@@ -201,7 +210,7 @@ const GigsScreen = () => {
           {/* 🔻 MY BOOKINGS (UPDATED UI) */}
           {myBookings.length > 0 && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>My Bookings</Text>
+              <Text style={styles.sectionTitle}>{t("gigs_my_bookings")}</Text>
 
               {myBookings.map((b) => {
                 const state = getBookingState(b);
@@ -210,13 +219,13 @@ const GigsScreen = () => {
                 let statusColor = "#6B7280";
 
                 if (state === "completed") {
-                  statusText = "Completed";
+                  statusText = t("gigs_completed");
                   statusColor = "#16A34A";
                 } else if (state === "cancelled") {
-                  statusText = "Cancelled";
+                  statusText = t("gigs_cancelled");
                   statusColor = "#DC2626";
                 } else {
-                  statusText = "Active";
+                  statusText = t("gigs_active");
                   statusColor = "#2563EB";
                 }
 
@@ -285,17 +294,17 @@ const GigsScreen = () => {
             style={[styles.bookBtn, !selected && { opacity: 0.5 }]}
             onPress={handleBook}
           >
-            <Text style={styles.bookText}>Confirm Slot</Text>
+            <Text style={styles.bookText}>{t("gigs_confirm_slot")}</Text>
           </TouchableOpacity>
         </View>
       </View>
       <ConfirmModal
         visible={cancelModal}
         image={CancleIcon}
-        title="Cancel this booking?"
-        description="Your reserved slot will be released and become available for others."
-        cancelText="Keep Slot"
-        confirmText="Yes, Cancel"
+        title={t("gigs_cancel_booking_title")}
+        description={t("gigs_cancel_booking_message")}
+        cancelText={t("gigs_keep_slot")}
+        confirmText={t("gigs_yes_cancel")}
         confirmColor={Colors.brandRed}
         onCancel={() => {
           setCancelModal(false);
@@ -313,6 +322,8 @@ export default GigsScreen;
 
 const SlotGrid = ({
   slots,
+  t,
+  cardWidth,
   selected,
   setSelected,
   currentHour,
@@ -331,25 +342,25 @@ const SlotGrid = ({
         const booked = isBooked(slot);
         const percent =
           slot.slot_limit > 0 ? slot.booked_count / slot.slot_limit : 0;
-        let tag = "Available";
+        let tag = "gigs_available";
         let color = "green";
 
         if (booked) {
-          tag = "Booked";
+          tag = "gigs_booked";
           color = "#2563EB";
         } else if (isFull) {
-          tag = "Full";
+          tag = "gigs_full";
           color = "#DC2626";
         } else if (isPast) {
-          tag = "Closed";
+          tag = "gigs_closed";
           color = "#9CA3AF";
         } else if (percent > 0.7) {
-          tag = "Filling Fast";
+          tag = "gigs_filling_fast";
           color = "#F59E0B";
         }
 
         return (
-          <View key={slot.id} style={styles.slotCard}>
+          <View key={slot.id} style={[styles.slotCard, { width: cardWidth }]}>
             {/* TOP */}
             <View style={styles.rowBetween}>
               <Text style={styles.slotTime}>
@@ -357,13 +368,16 @@ const SlotGrid = ({
               </Text>
 
               <View style={[styles.tag, { backgroundColor: color }]}>
-                <Text style={styles.tagText}>{tag}</Text>
+                <Text style={styles.tagText}>{t(tag)}</Text>
               </View>
             </View>
 
             {/* COUNT */}
             <Text style={styles.countText}>
-              {slot.booked_count} / {slot.slot_limit} booked
+              {t("gigs_booked_count", {
+                count: slot.booked_count,
+                limit: slot.slot_limit,
+              })}
             </Text>
 
             {/* PROGRESS */}
@@ -382,7 +396,7 @@ const SlotGrid = ({
                 style={styles.selectBtn}
                 onPress={() => setSelected(slot.id)}
               >
-                <Text style={styles.selectText}>Book</Text>
+                <Text style={styles.selectText}>{t("gigs_book")}</Text>
               </TouchableOpacity>
             )}
 
@@ -399,7 +413,7 @@ const SlotGrid = ({
                   fontStyle: "italic",
                 }}
               >
-                Booking Done for the Day!
+                {t("gigs_booking_done_today")}
               </Text>
             )}
             {/* {booked && (
@@ -464,7 +478,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 
   slotCard: {
-    width: CARD_WIDTH,
     marginBottom: 10,
     padding: 12,
     borderRadius: 14,

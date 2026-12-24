@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors, Typography, fontStyle } from "../../theme";
 import { PrimaryButton } from "../common/primaryButton";
 import { fs } from "../../utils/scale";
+import { useTranslation } from "react-i18next";
 
 export const FeedbackModal = ({
   visible,
@@ -19,6 +20,7 @@ export const FeedbackModal = ({
   onSubmit,
   defaultContact = "",
 }) => {
+  const { t } = useTranslation();
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState("");
 
@@ -53,7 +55,7 @@ export const FeedbackModal = ({
           <Text style={styles.emoji}>😊</Text>
 
           {/* Title */}
-          <Text style={styles.title}>How Was Your Delivery</Text>
+          <Text style={styles.title}>{t("delivery_feedback_title")}</Text>
 
           {/* Stars */}
           <View style={styles.starRow}>
@@ -70,7 +72,7 @@ export const FeedbackModal = ({
 
           {/* Input */}
           <TextInput
-            placeholder="Leave a quick note (optional)"
+            placeholder={t("delivery_feedback_placeholder")}
             value={message}
             onChangeText={setMessage}
             style={styles.input}
@@ -79,7 +81,7 @@ export const FeedbackModal = ({
 
           {/* Button */}
           <PrimaryButton
-            title="Submit"
+            title={t("submit")}
             fullWidth
             onPress={handleSubmit}
             disabled={!rating}
